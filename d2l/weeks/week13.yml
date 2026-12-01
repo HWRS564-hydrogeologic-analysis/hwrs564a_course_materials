@@ -3,11 +3,18 @@
 # Generate with:  python d2l/generate.py d2l/weeks/week13.yml
 
 week: 13
-title: "Week 13 — Coming soon"
+title: "Week 13 — Statistical analysis and model evaluation"
 dates: "November 17 & 19, 2026"
 
 overview: >
-  Material for this week will be posted before Tuesday's class.
+  We use the Pinal model's historical head observations to investigate whether
+  simulated recovery rates match observed rates. Tuesday introduces paired
+  effects, sampling variability, bootstrap intervals, and a simulation under
+  an explicit null model. Thursday explains linear regression, examines trend
+  residuals and temporal dependence, and evaluates model head errors. Both
+  notebooks use committed data, with no downloads or MODFLOW runs required.
+  The results describe historical calibration performance and its limitations
+  for future predictions.
 
 time_budget:
   - "3 hours in class"
@@ -21,7 +28,20 @@ background:
     site_relative: true
 
 class_material:
-  - "Material will be posted before Tuesday's class."
+  - text: "Tue 11/17 — Slides: Statistical evidence for a recovery difference"
+    url: "slides/week13_tue_statistical_evidence.html"
+    site_relative: true
+  - text: "Tue 11/17 — Lab 1: Statistical evidence"
+    url: "labs/week13/week13_01_statistical_evidence.html"
+    site_relative: true
+    note: "Four short exercises interleaved with the lecture."
+  - text: "Thu 11/19 — Slides: Regression and model evaluation"
+    url: "slides/week13_thu_regression_evaluation.html"
+    site_relative: true
+  - text: "Thu 11/19 — Lab 2: Regression and model evaluation"
+    url: "labs/week13/week13_02_regression_evaluation.html"
+    site_relative: true
+    note: "Starts independently of Lab 1; uses the same cached Pinal data."
 
 assignments:
   - text: "Quiz 11 — MODFLOW review: grid convergence, ibound, laytyp, dry cells"
@@ -30,4 +50,6 @@ assignments:
   # TODO: confirm the homework due Wednesday 11/18 and the next one to open, and
   # whether Project 3 has a milestone this week.
 
-bonus: []
+bonus:
+  - text: "Data Analysis in Water Sciences — conceptual reference for this week"
+    url: "https://mountain-hydrology-research-group.github.io/data-analysis/intro.html"

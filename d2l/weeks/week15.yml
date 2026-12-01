@@ -46,7 +46,7 @@ class_material:
     note: "Six broken cells to fix, including a MODFLOW model that fails to run."
 
 assignments:
-  - text: "Quiz — on Week 13 material"
+  - text: "Quiz — Python refresher"
     quiz: "TBD-week15-quiz"
     note: "In class, Tuesday 12/1."
   - text: "Submit: HW 7 — Where does the pumped water come from?"

@@ -41,7 +41,7 @@ class_material:
     note: "Optional."
 
 assignments:
-  - text: "Quiz 10 — MODFLOW review: water budgets, depletion and capture"
+  - text: "Quiz 10 — The computational landscape, plus one Python question"
     quiz: "TBD-week12-quiz"
     note: "In class, Tuesday 11/10."
   - text: "Submit: HW 4 — Putting the Pinal County wells on the model grid"

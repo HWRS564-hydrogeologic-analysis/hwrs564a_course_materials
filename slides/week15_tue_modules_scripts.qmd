@@ -10,7 +10,7 @@ author: "Dr. Andrew Bennett"
 Week 15, session 1 of 2 · Module 4: Reproducible Workflows
 :::
 
-Quiz first: five minutes, on Week 13.
+Quiz first: five minutes, a Python refresher.
 
 1. Constants and functions
 2. Modules
