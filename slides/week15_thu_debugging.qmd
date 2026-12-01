@@ -1,0 +1,353 @@
+---
+title: "Debugging"
+subtitle: "HWRS 564a · Week 15 · Thursday, December 3"
+author: "Dr. Andrew Bennett"
+---
+
+## Today {.smaller}
+
+::: {.kicker}
+Week 15, session 2 of 2 · last class · Module 4: Reproducible Workflows
+:::
+
+1. Reading a traceback
+2. The errors you will see most often
+3. A process for finding the cause
+4. Bugs that don't give an error
+5. When MODFLOW fails
+6. Asking for help
+7. The semester, and where to go next
+
+Open [Lab 2 — Debugging](../labs/week15/week15_02_debugging.ipynb). We switch
+between the slides and the lab all session.
+
+::: {.notes}
+No quiz. Lab parts line up with the deck: Part 1 after the traceback slides, Parts 2–3 after the process slides, Part 4 after the silent-bug slides, Part 5 after the MODFLOW slides. Every lab exercise starts with broken code; students fix it in place. Leave 5–10 minutes for the semester wrap-up.
+:::
+
+# Reading errors {background-color="#0C234B"}
+
+## A traceback {.smaller}
+
+```text
+---------------------------------------------------------------------------
+TypeError                                 Traceback (most recent call last)
+Cell In[1], line 10
+      9 well = {"land_surface_ft": "1450", "depth_ft": 120.0}
+---> 10 head_m(well["land_surface_ft"], well["depth_ft"])
+
+Cell In[1], line 6, in head_m(land_surface_ft, depth_ft)
+      5 def head_m(land_surface_ft, depth_ft):
+----> 6     return to_meters(land_surface_ft - depth_ft)
+
+TypeError: unsupported operand type(s) for -: 'str' and 'float'
+```
+
+Read it from the **bottom up**:
+
+1. Last line: the error type and the message.
+2. The block above it: where the error happened (`head_m`, line 6).
+3. The top block: the line in your cell that started it.
+
+## The failing line is not always the mistake
+
+Line 6, `land_surface_ft - depth_ft`, is written correctly.
+
+The mistake is on line 9: `"1450"` is a string, not a number.
+
+Python stops where a bad value is **used**. That can be far from where it was
+**created**.
+
+::: {.fragment}
+When a line fails, check the values on that line, not just the code:
+`print(type(land_surface_ft), land_surface_ft)`.
+:::
+
+## Your turn: read it and fix it
+
+Run the cell, read the last line of the error, then fix it.
+
+```{pyodide}
+#| exercise: ex_traceback
+def to_meters(value_ft):
+    return value_ft * 0.3048
+
+def head_m(land_surface_ft, depth_ft):
+    return to_meters(land_surface_ft - depth_ft)
+
+well = {"land_surface_ft": "1450", "depth_ft": 120.0}
+well["land_surface_ft"] = ______(well["land_surface_ft"])
+print(head_m(well["land_surface_ft"], well["depth_ft"]))
+```
+
+::: {.hint exercise="ex_traceback"}
+Which built-in function turns the text `"1450"` into the number `1450.0`?
+:::
+
+::: {.solution exercise="ex_traceback"}
+```python
+def to_meters(value_ft):
+    return value_ft * 0.3048
+
+def head_m(land_surface_ft, depth_ft):
+    return to_meters(land_surface_ft - depth_ft)
+
+well = {"land_surface_ft": "1450", "depth_ft": 120.0}
+well["land_surface_ft"] = float(well["land_surface_ft"])
+print(head_m(well["land_surface_ft"], well["depth_ft"]))
+```
+405.38 m. In real data this happens when a number column has text in it, and
+pandas reads the whole column as strings.
+:::
+
+::: {.notes}
+Then Lab Part 1. Point out that the real fix is usually where the data come in (read_csv dtypes, a bad value in the file), not inside the function.
+:::
+
+## The errors you will see most often {.smaller}
+
+| Error | Usually means |
+|---|---|
+| `NameError` | a variable isn't defined yet: a cell above wasn't run, or a typo |
+| `KeyError` | that column or dictionary key doesn't exist; check `df.columns` |
+| `FileNotFoundError` | the path is wrong relative to where the code is running |
+| `AttributeError` | the object isn't the type you think (dates still text, a `None`) |
+| `TypeError` | wrong type in an operation, or wrong arguments to a function |
+| `ValueError` | right type, unusable value (`and` on a pandas column, empty array) |
+| `IndexError` | position past the end of a list or array |
+| `ModuleNotFoundError` | package not installed in this environment, or wrong kernel |
+
+::: {.notes}
+Ask students which ones they hit most on homework. NameError from out-of-order cells and FileNotFoundError from paths are the two most common in this course.
+:::
+
+# Finding the cause {background-color="#AB0520"}
+
+## A process
+
+1. **Reproduce it.** Restart the kernel and run all. Does it still happen?
+2. **Read the message.** Last line first.
+3. **Find your line.** The last traceback block that shows your code, not
+   numpy's or pandas'.
+4. **Look at the values** on that line.
+5. **Change one thing** and run again.
+
+::: {.fragment}
+Changing several things at once makes it hard to know which change fixed it,
+or which one caused the next problem.
+:::
+
+## Look at the values
+
+| To check | Use |
+|---|---|
+| what kind of object it is | `type(x)` |
+| size of an array or table | `x.shape`, `len(x)` |
+| column names | `df.columns` |
+| column types | `df.dtypes` |
+| the first rows | `df.head()` |
+| range of values | `x.min()`, `x.max()` |
+| does a file exist | `path.exists()` |
+
+Put a `print` right before the line that fails. Remove it when you're done.
+
+## Your turn: `and` on a pandas column
+
+Keep rows that are static **and** have a depth.
+
+```{pyodide}
+#| exercise: ex_and
+import numpy as np
+import pandas as pd
+df = pd.DataFrame({
+    "qualifier": ["Static", "Static", "Above, Pumping", "Static"],
+    "depth_ft": [150.0, np.nan, 210.0, 162.0],
+})
+
+static = df[(df["qualifier"] == "Static") ______ (df["depth_ft"].notna())]
+print(static)
+```
+
+::: {.hint exercise="ex_and"}
+Try `and` first and read the `ValueError`. Element-by-element "and" in pandas
+is a single symbol.
+:::
+
+::: {.solution exercise="ex_and"}
+```python
+import numpy as np
+import pandas as pd
+df = pd.DataFrame({
+    "qualifier": ["Static", "Static", "Above, Pumping", "Static"],
+    "depth_ft": [150.0, np.nan, 210.0, 162.0],
+})
+
+static = df[(df["qualifier"] == "Static") & (df["depth_ft"].notna())]
+print(static)
+```
+Use `&`, `|`, and `~` on columns, with parentheses around each comparison.
+:::
+
+::: {.notes}
+Then Lab Parts 2 and 3 (YOUR TURN 2–4). YOUR TURN 2 and 3 each have two bugs; the first error hides the second.
+:::
+
+## Make the problem smaller
+
+If the cause isn't clear, cut the code down until the bug is the only thing
+left:
+
+- Replace the real data with three made-up rows.
+- Delete steps that run fine before the failing line.
+- Call the function directly with simple inputs.
+
+```python
+toy = pd.DataFrame({"site": ["a", "a", "a"], "year": [1990, 1995, 2000],
+                    "depth_to_water_ft": [100, 95, 90]})
+recovery_rate(toy, "a", 1985, 2005)    # expect +1.0 ft/yr
+```
+
+A small example runs in a second, and you know the right answer.
+
+## Notebooks hide state
+
+A notebook remembers every variable from every cell you have run, in the order
+you ran them, including cells you have since deleted or edited.
+
+- Code that works now may fail after a restart.
+- Code that fails may depend on a cell you ran an hour ago.
+
+**Kernel → Restart Kernel and Run All Cells** is the test. If it fails, the
+notebook isn't finished.
+
+# Bugs with no error {background-color="#0C234B"}
+
+## Wrong answers that run
+
+Examples from this semester:
+
+- Pumping measurements left in the Week 12 data: recovery looked about a third
+  faster.
+- Depth vs. head: a sign error turns recovery into decline.
+- `np.polyfit(y, x, 1)` instead of `np.polyfit(x, y, 1)`: a slope in yr/ft.
+- A year filter of `< start` instead of `< end`: no rows, or the wrong rows.
+- Feet and meters mixed in one calculation.
+- `top` and `botm` given as thicknesses instead of elevations.
+
+## Check against something you know
+
+| You know... | So check... |
+|---|---|
+| the hydrograph | the sign and size of a fitted slope |
+| an analytical solution | the model's heads (Week 7: a straight line) |
+| conservation of mass | MODFLOW budget percent discrepancy |
+| how many wells there are | row counts after a filter or merge |
+| physical limits | depths ≥ 0, years within the record |
+
+Write the check as an `assert`, so it runs every time.
+
+## Your turn: an assert that catches a bug
+
+`ft_to_m` has a bug. Write an `assert` that would catch it, then fix the
+function so your assert passes.
+
+```{pyodide}
+#| exercise: ex_assert
+def ft_to_m(value_ft):
+    return value_ft / 0.3048
+
+depth_m = ft_to_m(100.0)
+assert ______, f"100 ft should be about 30.5 m, got {depth_m}"
+print(depth_m)
+```
+
+::: {.hint exercise="ex_assert"}
+100 ft is 30.48 m. Check that `depth_m` is within 0.01 of that, using `abs()`.
+:::
+
+::: {.solution exercise="ex_assert"}
+```python
+def ft_to_m(value_ft):
+    return value_ft * 0.3048
+
+depth_m = ft_to_m(100.0)
+assert abs(depth_m - 30.48) < 0.01, f"100 ft should be about 30.5 m, got {depth_m}"
+print(depth_m)
+```
+:::
+
+::: {.notes}
+Then Lab Part 4 (YOUR TURN 5). The silent bug there is the swapped polyfit arguments.
+:::
+
+# When MODFLOW fails {background-color="#AB0520"}
+
+## Where to look {.smaller}
+
+1. **`success`** from `run_model`. Always assert it.
+2. **The end of the list file.** If MODFLOW stops early, the reason is
+   usually in the last few lines.
+3. **The budget.** Percent discrepancy near zero.
+4. **The heads.** `1e30` is inactive, `-1e30` is dry (Week 8).
+
+```python
+list_lines = (WS / "box.list").read_text().splitlines()
+for line in list_lines[-6:]:
+    print(line)
+```
+
+```text
+ Negative cell thickness at (layer,row,col)   1,    1,    1
+ Top elevation, bottom elevation:   0.0000       50.000
+```
+
+The screen output from this run showed only the MODFLOW banner. The list file
+had the reason.
+
+::: {.notes}
+Lab Part 5 (YOUR TURN 6) is exactly this model. Remind them: top and botm are elevations.
+:::
+
+# Asking for help {background-color="#0C234B"}
+
+## A help request someone can answer
+
+1. **What you ran:** the smallest code that shows the problem.
+2. **What happened:** the full traceback, as text.
+3. **What you expected** instead.
+4. **What you already tried.**
+
+The same applies to a classmate, office hours, a forum, or an AI assistant.
+Writing it out often shows you the answer.
+
+AI assistants are good at explaining an error message. They can also be wrong
+and sound sure. Run the fix, then check the result against something you know.
+
+## Wrap-up
+
+- Read tracebacks from the bottom up; find the last block in your code.
+- Look at the values on the failing line.
+- Change one thing at a time.
+- Write checks for the bugs that don't raise errors.
+- For MODFLOW, read the end of the list file.
+
+# The semester {background-color="#AB0520"}
+
+## What we covered, and where to go next {.smaller}
+
+| Module | Weeks | You can now |
+|---|---|---|
+| Python foundations | 2–5 | write Python with control flow, functions, numpy, and pandas |
+| MODFLOW & FloPy | 6–10 | build, run, check, and modify MODFLOW models, and load an inherited one |
+| Data analysis & visualization | 11–13 | retrieve and clean real data, quantify uncertainty, evaluate a model |
+| Reproducible workflows | 15 | debug, organize code into modules and scripts, and share an analysis |
+
+- **MODFLOW 6:** new USGS models use it, and FloPy supports it (`flopy.mf6`).
+  [flopy.readthedocs.io](https://flopy.readthedocs.io)
+- **Software Carpentry:** Python, the shell, and git,
+  [software-carpentry.org/lessons](https://software-carpentry.org/lessons/)
+- **Python for Data Analysis,** Wes McKinney, free online:
+  [wesmckinney.com/book](https://wesmckinney.com/book/)
+
+This is the last class. Please fill out the course survey. Clone or download
+the course repository if you want your own copy of the materials.

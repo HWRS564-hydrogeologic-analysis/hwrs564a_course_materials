@@ -1,0 +1,359 @@
+---
+title: "Functions and modules"
+subtitle: "HWRS 564a · Week 15 · Thursday, December 3"
+author: "Dr. Andrew Bennett"
+---
+
+## Today {.smaller}
+
+::: {.kicker}
+Week 15, session 2 of 2 · Module 4: Reproducible Workflows
+:::
+
+1. Who reads your code
+2. Names and constants
+3. Functions
+4. Modules
+5. A few style conventions
+
+Open [Lab 2 — Functions and modules](../labs/week15/week15_02_functions_modules.ipynb).
+It starts from a short analysis that works, and we rewrite it.
+
+::: {.notes}
+No quiz today. Lab Part 1 first (read the messy cell, Questions 1–2), then the slides, then Parts 2–4. The copy-paste bug in Part 1 (1958 instead of 1985) is the hook: let students find it before you point it out.
+:::
+
+# Code is read more than it is written {background-color="#0C234B"}
+
+## Who reads your code
+
+- **You, in six months**, when a reviewer asks you to rerun with a different
+  period.
+- **A colleague** who inherits your analysis, the way you inherited the Pinal
+  model.
+- **Someone checking your result**: a reviewer, a manager, a grader.
+
+None of them can ask you what `df2` or `r3` means.
+
+## Where we start {.smaller}
+
+```python
+df = pd.read_csv("../../data/cache/waterdata_pinal_field_72019.csv", parse_dates=["date"])
+df["year"] = df["date"].dt.year + (df["date"].dt.dayofyear - 1) / 365.25
+df2 = df[(df["qualifier"] == "Static") & (df["depth_to_water_ft"].notna())]
+
+x = df2[df2["site"] == "USGS-324637111335001"]
+x = x[(x["year"] >= 1985) & (x["year"] < 2005)]
+r1 = -np.polyfit(x["year"], x["depth_to_water_ft"], 1)[0]
+
+x = df2[df2["site"] == "AZ014-323635111330001"]
+x = x[(x["year"] >= 1985) & (x["year"] < 2005)]
+r2 = -np.polyfit(x["year"], x["depth_to_water_ft"], 1)[0]
+
+x = df2[df2["site"] == "USGS-325748112045101"]
+x = x[(x["year"] >= 1958) & (x["year"] < 2005)]
+r3 = -np.polyfit(x["year"], x["depth_to_water_ft"], 1)[0]
+```
+
+It runs. The third block has a typo: 1958 instead of 1985. It changes the rate
+from +3.65 to +3.49 ft/yr, with no error.
+
+# Names and constants {background-color="#AB0520"}
+
+## Names
+
+| Instead of | Write |
+|---|---|
+| `df` | `levels` |
+| `df2` | `static` |
+| `x` | `one_well` |
+| `r1` | `eloy_rate_ft_per_yr` |
+| `0.3048` | `M_PER_FT = 0.3048` |
+
+- Say what the value **is**, not what type it is.
+- Put **units** in the name when there are any.
+- Long names are fine. Your editor completes them.
+
+## Constants
+
+Numbers that control the analysis go at the top, in capitals:
+
+```python
+DATA_FILE = ROOT / "data" / "cache" / "waterdata_pinal_field_72019.csv"
+RECOVERY_START = 1985
+RECOVERY_END = 2005
+MIN_MEASUREMENTS = 5
+WELLS = ["USGS-324637111335001", "AZ014-323635111330001", "USGS-325748112045101"]
+```
+
+- A reader sees every choice in one place.
+- Changing the period is one edit, not three.
+- A typo like 1958 has one place to hide, and it's at the top where you will
+  see it.
+
+# Functions {background-color="#0C234B"}
+
+## When to write a function
+
+- You have copied the same block **twice**.
+- A block does **one job** you can name.
+- You want to **test** a step on its own with simple inputs.
+
+You have used functions all semester: `np.polyfit`, `pd.read_csv`,
+`flopy.modflow.ModflowWel`. Writing your own works the same way.
+
+## What a good function looks like
+
+```python
+def recovery_rate(levels, site, start, end):
+    """Rate of water-level change at one site from start to end, in ft/yr (rising positive)."""
+    one = levels[levels["site"] == site]
+    period = one[(one["year"] >= start) & (one["year"] < end)]
+    slope = np.polyfit(period["year"], period["depth_to_water_ft"], 1)[0]
+    return -slope
+```
+
+- The name says what it returns.
+- Everything it needs comes in through the **arguments**.
+- It **returns** the result. It doesn't print it or store it in a global.
+- The **docstring** says what it returns, with units. `help(recovery_rate)`
+  shows it.
+
+## Your turn: write a function
+
+Darcy flux between two wells, $q = -K \, \dfrac{h_2 - h_1}{L}$.
+
+```{pyodide}
+#| exercise: ex_darcy
+def darcy_flux(K, h1, h2, L):
+    """Darcy flux from point 1 to point 2, in the units of K (for example m/day)."""
+    return ______
+
+# K = 5 m/day, heads 102 m and 100 m, 500 m apart
+q = darcy_flux(5.0, 102.0, 100.0, 500.0)
+print(f"q = {q:.3f} m/day")
+```
+
+::: {.hint exercise="ex_darcy"}
+Write the formula with the argument names. Check the sign: water flows from
+the higher head, so this `q` should be positive.
+:::
+
+::: {.solution exercise="ex_darcy"}
+```python
+def darcy_flux(K, h1, h2, L):
+    """Darcy flux from point 1 to point 2, in the units of K (for example m/day)."""
+    return -K * (h2 - h1) / L
+
+q = darcy_flux(5.0, 102.0, 100.0, 500.0)
+print(f"q = {q:.3f} m/day")
+```
+0.020 m/day.
+:::
+
+## Arguments in, value out
+
+This version uses `static` from the notebook instead of an argument:
+
+```python
+def recovery_rate_shortcut(site):
+    one = static[static["site"] == site]
+    period = one[(one["year"] >= 1985) & (one["year"] < 2005)]
+    return -np.polyfit(period["year"], period["depth_to_water_ft"], 1)[0]
+```
+
+- Its answer depends on whatever `static` holds when you call it.
+- Reuse the name `static` later and the same call gives a different number,
+  with no error.
+- It only works for one table and one period.
+
+Pass in what the function needs.
+
+## Your turn: pass the table in
+
+`n_measurements` uses whatever `levels` is defined outside it. Make the table
+an argument, so the same function works on both tables.
+
+```{pyodide}
+#| exercise: ex_args
+import pandas as pd
+usgs = pd.DataFrame({"site": ["A", "A", "B"]})
+adwr = pd.DataFrame({"site": ["A", "C", "C", "C"]})
+
+def n_measurements(______, site):
+    """Number of measurements at one site."""
+    return (levels["site"] == site).sum()
+
+print("USGS, site A:", n_measurements(usgs, "A"))
+print("ADWR, site C:", n_measurements(adwr, "C"))
+```
+
+::: {.hint exercise="ex_args"}
+The function body already uses the name `levels`. Make that the first
+argument.
+:::
+
+::: {.solution exercise="ex_args"}
+```python
+import pandas as pd
+usgs = pd.DataFrame({"site": ["A", "A", "B"]})
+adwr = pd.DataFrame({"site": ["A", "C", "C", "C"]})
+
+def n_measurements(levels, site):
+    """Number of measurements at one site."""
+    return (levels["site"] == site).sum()
+
+print("USGS, site A:", n_measurements(usgs, "A"))
+print("ADWR, site C:", n_measurements(adwr, "C"))
+```
+2 and 3. Before the fix, `levels` was not defined anywhere, so the call
+stopped with a `NameError`. In a notebook, a leftover `levels` from an earlier
+cell would have hidden that error and given a wrong count instead.
+:::
+
+## Your turn: replace copy-paste with a loop
+
+```{pyodide}
+#| exercise: ex_loop
+import pandas as pd
+levels = pd.DataFrame({
+    "site": ["A", "A", "B", "B", "B", "C"],
+    "depth_ft": [120.0, 118.0, 300.0, 296.0, 290.0, 75.0],
+})
+
+def mean_depth(levels, site):
+    """Mean depth to water at one site, in ft."""
+    return levels[levels["site"] == site]["depth_ft"].mean()
+
+means = {}
+for site in ["A", "B", "C"]:
+    means[site] = ______
+print(means)
+```
+
+::: {.hint exercise="ex_loop"}
+Call `mean_depth` with the table and the loop variable.
+:::
+
+::: {.solution exercise="ex_loop"}
+```python
+import pandas as pd
+levels = pd.DataFrame({
+    "site": ["A", "A", "B", "B", "B", "C"],
+    "depth_ft": [120.0, 118.0, 300.0, 296.0, 290.0, 75.0],
+})
+
+def mean_depth(levels, site):
+    """Mean depth to water at one site, in ft."""
+    return levels[levels["site"] == site]["depth_ft"].mean()
+
+means = {}
+for site in ["A", "B", "C"]:
+    means[site] = mean_depth(levels, site)
+print(means)
+```
+:::
+
+::: {.notes}
+Then Lab Parts 2–3 (YOUR TURN 1–4).
+:::
+
+# Modules {background-color="#AB0520"}
+
+## A module is a `.py` file {.smaller}
+
+`pinal_tools.py`:
+
+```python
+"""Functions for the Pinal AMA water-level analysis."""
+import numpy as np
+import pandas as pd
+
+
+def load_static_levels(path):
+    """Static depth-to-water measurements from a saved USGS download, with a decimal year column."""
+    ...
+
+
+def recovery_rate(levels, site, start, end):
+    """Rate of water-level change at one site from start to end, in ft/yr (rising positive)."""
+    ...
+```
+
+Imports and functions only: no data loading or printing at the top level.
+
+## Importing your module {.smaller}
+
+```python
+import pinal_tools
+static = pinal_tools.load_static_levels(DATA_FILE)
+
+from pinal_tools import recovery_rate
+rate = recovery_rate(static, WELL, 1985, 2005)
+```
+
+- Python looks in the **current folder first**, then in installed packages.
+- So don't name your file `pandas.py` or `flopy.py`: it will be imported
+  instead of the real package.
+- A notebook keeps the version it imported first. Turn on autoreload to pick
+  up edits:
+
+```python
+%load_ext autoreload
+%autoreload 2
+```
+
+## What goes where
+
+| In a module | In a notebook |
+|---|---|
+| functions you reuse | exploring the data |
+| steps you want to test | figures and their interpretation |
+| code other analyses need | explanation in markdown |
+
+The course repository does this: `scripts/fill_solutions.py` and
+`scripts/fetch_data.py` hold reusable code; the labs hold the explanation.
+
+::: {.notes}
+Then Lab Part 4 (YOUR TURN 5).
+:::
+
+# Style {background-color="#0C234B"}
+
+## A few conventions
+
+Python's style guide is called **PEP 8**. The parts that matter most:
+
+- `snake_case` for variables and functions, `CAPITALS` for constants
+- 4 spaces to indent
+- imports at the top of the file
+- two blank lines between functions in a module
+- lines under about 90 characters
+
+Tools such as `black` and `ruff` reformat a file to these rules
+automatically.
+
+## Comments
+
+Say **why**, not what. The code already says what.
+
+```python
+# Not useful:
+static = levels[levels["qualifier"] == "Static"]    # keep Static rows
+
+# Useful:
+static = levels[levels["qualifier"] == "Static"]    # pumping readings run ~55 ft deep (Week 12)
+```
+
+If a block needs a long comment to explain what it does, it may be a function
+with a good name instead.
+
+## Wrap-up
+
+- Descriptive names, with units.
+- Constants at the top.
+- Functions with arguments in, a value out, and a docstring.
+- Reusable functions in a module; explanation and figures in the notebook.
+
+**Next Tuesday, the last class:** environments and scripts, setting up an
+analysis so someone else can rerun it.

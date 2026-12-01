@@ -68,6 +68,14 @@ website:
             text: "Wk 11 · The computational landscape"
           - href: slides/week12_tue_real_world_data.qmd
             text: "Wk 12 · Working with real-world data"
+          - href: slides/week13_tue_statistical_evidence.qmd
+            text: "Wk 13 · Statistical evidence"
+          - href: slides/week13_thu_regression_evaluation.qmd
+            text: "Wk 13 · Regression and model evaluation"
+          - href: slides/week15_tue_modules_scripts.qmd
+            text: "Wk 15 · Modules and scripts"
+          - href: slides/week15_thu_debugging.qmd
+            text: "Wk 15 · Debugging"
       - text: "Labs"
         menu:
           - href: labs/week02/week02_lab_python_basics.ipynb
@@ -98,6 +106,14 @@ website:
             text: "Wk 12 · Pinal water levels"
           - href: labs/week12/week12_bonus_tucson_streamflow.ipynb
             text: "Wk 12 · Bonus: Tucson streamflow"
+          - href: labs/week13/week13_01_statistical_evidence.ipynb
+            text: "Wk 13 · Statistical evidence"
+          - href: labs/week13/week13_02_regression_evaluation.ipynb
+            text: "Wk 13 · Regression and model evaluation"
+          - href: labs/week15/week15_01_modules_scripts.ipynb
+            text: "Wk 15 · Modules and scripts"
+          - href: labs/week15/week15_02_debugging.ipynb
+            text: "Wk 15 · Debugging"
   sidebar:
     style: docked
     collapse-level: 2
@@ -196,6 +212,28 @@ website:
                 text: "Lab · Water levels in the Pinal AMA"
               - href: labs/week12/week12_bonus_tucson_streamflow.ipynb
                 text: "Bonus lab · Streamflow in the Tucson basin"
+          - section: "Week 13 — Statistical analysis and model evaluation"
+            contents:
+              - href: slides/week13_tue_statistical_evidence.qmd
+                text: "Tue 11/17 · Statistical evidence"
+              - href: labs/week13/week13_01_statistical_evidence.ipynb
+                text: "Lab 1 · Statistical evidence"
+              - href: slides/week13_thu_regression_evaluation.qmd
+                text: "Thu 11/19 · Regression and model evaluation"
+              - href: labs/week13/week13_02_regression_evaluation.ipynb
+                text: "Lab 2 · Regression and model evaluation"
+      - section: "Module 4 · Reproducible Workflows"
+        contents:
+          - section: "Week 15 — Modules, scripts, and debugging"
+            contents:
+              - href: slides/week15_tue_modules_scripts.qmd
+                text: "Tue 12/1 · Modules and scripts"
+              - href: labs/week15/week15_01_modules_scripts.ipynb
+                text: "Lab 1 · Modules and scripts"
+              - href: slides/week15_thu_debugging.qmd
+                text: "Thu 12/3 · Debugging"
+              - href: labs/week15/week15_02_debugging.ipynb
+                text: "Lab 2 · Debugging"
   page-footer:
     left: "HWRS 564a · Fall 2026 · Dr. Andrew Bennett"
     right: "Built with [Quarto](https://quarto.org)"

@@ -44,3 +44,8 @@ Thumbs.db
 # Quarto vendors JS libs in here too; only the execute-results and figures
 # need committing, and site_libs is 5 MB it can regenerate.
 /_freeze/site_libs/
+
+# files the Module 4 labs write when students run them
+/labs/week15/pinal_tools.py
+/labs/week15/recovery_table.py
+/labs/week15/results/

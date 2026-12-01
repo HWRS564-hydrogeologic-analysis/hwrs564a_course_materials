@@ -3,21 +3,32 @@
 # Generate with:  python d2l/generate.py d2l/weeks/week16.yml
 
 week: 16
-title: "Week 16 — Course closeout"
-dates: "December 8, 2026"
+title: "Week 16 — No class"
+dates: "December 8 & 10, 2026"
 
 overview: >
-  The last week of the semester. Details will be posted here.
+  There are no HWRS 564a class meetings this week. The last class was
+  Thursday, December 3. HW 5 is due Wednesday, December 16. It uses the
+  module and script skills from Week 15 Lab 1, so finish that lab first if
+  you did not complete it in class.
 
 time_budget:
-  - "1.5 hours in class"
+  - "No class meetings"
+  - "6–7 hours on HW 5, this week and next"
 
-background: []
+background:
+  - text: "Optional: finish Week 15 Lab 1 (Modules and scripts)"
+    url: "labs/week15/week15_01_modules_scripts.html"
+    site_relative: true
 
 class_material:
-  # TODO: add closeout material.
-  - "Details will be posted before class."
+  - "No class meetings this week."
 
-assignments: []
+assignments:
+  - text: "Work on: HW 5 — A reproducible streamflow and groundwater analysis"
+    dropbox: "TBD-hw05-dropbox"
+    note: "Due Wednesday 12/16 at 11:59pm. Submit one zip file."
 
-bonus: []
+bonus:
+  - text: "FloPy documentation and examples, including MODFLOW 6"
+    url: "https://flopy.readthedocs.io"

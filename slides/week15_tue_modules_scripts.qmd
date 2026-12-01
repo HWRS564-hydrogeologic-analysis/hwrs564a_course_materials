@@ -1,0 +1,373 @@
+---
+title: "Modules and scripts"
+subtitle: "HWRS 564a · Week 15 · Tuesday, December 1"
+author: "Dr. Andrew Bennett"
+---
+
+## Today {.smaller}
+
+::: {.kicker}
+Week 15, session 1 of 2 · Module 4: Reproducible Workflows
+:::
+
+Quiz first: five minutes, on Week 13.
+
+1. Constants and functions
+2. Modules
+3. Scripts
+4. Environments: what someone needs to rerun your analysis
+
+Open [Lab 1 — Modules and scripts](../labs/week15/week15_01_modules_scripts.ipynb).
+It starts from a short analysis that works, and ends with a script that
+reproduces a Week 12 result in one command.
+
+::: {.notes}
+Quiz 0–5 min. Then Lab Part 1 (read the messy cell, Questions 1–2). Parts 2–3 after the function and module slides, Part 4 after the script slides, Part 5 after the environment slides. The copy-paste bug in Part 1 (1958 instead of 1985) is the hook: let students find it before you point it out.
+:::
+
+# Readable code {background-color="#0C234B"}
+
+## Where we start {.smaller}
+
+```python
+df = pd.read_csv("../../data/cache/waterdata_pinal_field_72019.csv", parse_dates=["date"])
+df["year"] = df["date"].dt.year + (df["date"].dt.dayofyear - 1) / 365.25
+df2 = df[(df["qualifier"] == "Static") & (df["depth_to_water_ft"].notna())]
+
+x = df2[df2["site"] == "USGS-324637111335001"]
+x = x[(x["year"] >= 1985) & (x["year"] < 2005)]
+r1 = -np.polyfit(x["year"], x["depth_to_water_ft"], 1)[0]
+
+x = df2[df2["site"] == "AZ014-323635111330001"]
+x = x[(x["year"] >= 1985) & (x["year"] < 2005)]
+r2 = -np.polyfit(x["year"], x["depth_to_water_ft"], 1)[0]
+
+x = df2[df2["site"] == "USGS-325748112045101"]
+x = x[(x["year"] >= 1958) & (x["year"] < 2005)]
+r3 = -np.polyfit(x["year"], x["depth_to_water_ft"], 1)[0]
+```
+
+It runs. The third block has a typo, 1958 instead of 1985, which changes the
+rate from +3.65 to +3.49 ft/yr with no error. Nobody reading it later can ask
+you what `df2` or `r3` means.
+
+## Names and constants {.smaller}
+
+| Instead of | Write |
+|---|---|
+| `df2` | `static` |
+| `x` | `one_well` |
+| `r1` | `eloy_rate_ft_per_yr` |
+
+Numbers that control the analysis go at the top, in capitals:
+
+```python
+DATA_FILE = ROOT / "data" / "cache" / "waterdata_pinal_field_72019.csv"
+RECOVERY_START = 1985
+RECOVERY_END = 2005
+WELLS = ["USGS-324637111335001", "AZ014-323635111330001", "USGS-325748112045101"]
+```
+
+Every choice is in one place, and changing the period is one edit.
+
+# Functions {background-color="#AB0520"}
+
+## What a good function looks like
+
+```python
+def recovery_rate(levels, site, start, end):
+    """Rate of water-level change at one site from start to end, in ft/yr (rising positive)."""
+    one = levels[levels["site"] == site]
+    period = one[(one["year"] >= start) & (one["year"] < end)]
+    slope = np.polyfit(period["year"], period["depth_to_water_ft"], 1)[0]
+    return -slope
+```
+
+- The name says what it returns.
+- Everything it needs comes in through the **arguments**.
+- It **returns** the result. It doesn't print it or store it in a global.
+- The **docstring** says what it returns, with units. `help(recovery_rate)`
+  shows it.
+
+Write one when you have copied the same block twice.
+
+## Your turn: write a function
+
+Darcy flux between two wells, $q = -K \, \dfrac{h_2 - h_1}{L}$.
+
+```{pyodide}
+#| exercise: ex_darcy
+def darcy_flux(K, h1, h2, L):
+    """Darcy flux from point 1 to point 2, in the units of K (for example m/day)."""
+    return ______
+
+# K = 5 m/day, heads 102 m and 100 m, 500 m apart
+q = darcy_flux(5.0, 102.0, 100.0, 500.0)
+print(f"q = {q:.3f} m/day")
+```
+
+::: {.hint exercise="ex_darcy"}
+Write the formula with the argument names. Water flows from the higher head,
+so this `q` should be positive.
+:::
+
+::: {.solution exercise="ex_darcy"}
+```python
+def darcy_flux(K, h1, h2, L):
+    """Darcy flux from point 1 to point 2, in the units of K (for example m/day)."""
+    return -K * (h2 - h1) / L
+
+q = darcy_flux(5.0, 102.0, 100.0, 500.0)
+print(f"q = {q:.3f} m/day")
+```
+0.020 m/day.
+:::
+
+## Your turn: pass the table in
+
+`n_measurements` uses whatever `levels` is defined outside it. Make the table
+an argument, so the same function works on both tables.
+
+```{pyodide}
+#| exercise: ex_args
+import pandas as pd
+usgs = pd.DataFrame({"site": ["A", "A", "B"]})
+adwr = pd.DataFrame({"site": ["A", "C", "C", "C"]})
+
+def n_measurements(______, site):
+    """Number of measurements at one site."""
+    return (levels["site"] == site).sum()
+
+print("USGS, site A:", n_measurements(usgs, "A"))
+print("ADWR, site C:", n_measurements(adwr, "C"))
+```
+
+::: {.hint exercise="ex_args"}
+The function body already uses the name `levels`. Make that the first
+argument.
+:::
+
+::: {.solution exercise="ex_args"}
+```python
+import pandas as pd
+usgs = pd.DataFrame({"site": ["A", "A", "B"]})
+adwr = pd.DataFrame({"site": ["A", "C", "C", "C"]})
+
+def n_measurements(levels, site):
+    """Number of measurements at one site."""
+    return (levels["site"] == site).sum()
+
+print("USGS, site A:", n_measurements(usgs, "A"))
+print("ADWR, site C:", n_measurements(adwr, "C"))
+```
+2 and 3. In a notebook, a leftover `levels` from an earlier cell would have
+let the original version run and give a wrong count, with no error.
+:::
+
+::: {.notes}
+Then Lab Part 2 (YOUR TURN 1–3).
+:::
+
+# Modules {background-color="#0C234B"}
+
+## A module is a `.py` file {.smaller}
+
+`pinal_tools.py`:
+
+```python
+"""Functions for the Pinal AMA water-level analysis."""
+import numpy as np
+import pandas as pd
+
+
+def load_static_levels(path):
+    """Static depth-to-water measurements from a saved USGS download, with a decimal year column."""
+    ...
+
+
+def recovery_rate(levels, site, start, end):
+    """Rate of water-level change at one site from start to end, in ft/yr (rising positive)."""
+    ...
+```
+
+```python
+import pinal_tools
+static = pinal_tools.load_static_levels(DATA_FILE)
+```
+
+- Imports and functions only: no data loading or printing at the top level.
+- Python looks in the **current folder first**, so don't name a file
+  `pandas.py` or `flopy.py`.
+- A notebook keeps the version it imported first. `%load_ext autoreload` and
+  `%autoreload 2` pick up your edits.
+
+::: {.notes}
+Then Lab Part 3 (YOUR TURN 4).
+:::
+
+# Scripts {background-color="#AB0520"}
+
+## Notebooks, modules, and scripts
+
+| Notebook | Module | Script |
+|---|---|---|
+| exploring the data | functions you reuse | steps you rerun: download, run a model, make figures |
+| figures and their interpretation | steps you want to test on their own | runs start to finish from the terminal |
+| explanation in markdown | imported by notebooks and scripts | no hidden state between runs |
+
+Many projects use all three: a module of functions, scripts that produce the
+data and figures, and a notebook that explains them.
+
+## Anatomy of a script {.smaller}
+
+```python
+"""Recovery rates, 1985-2005, for every Pinal AMA well with enough static measurements.
+
+Run from a terminal:
+    python recovery_table.py
+"""
+from pathlib import Path
+
+import pinal_tools
+
+HERE = Path(__file__).parent        # the folder this script is in
+DATA_FILE = HERE / ".." / ".." / "data" / "cache" / "waterdata_pinal_field_72019.csv"
+OUT_FILE = HERE / "results" / "recovery_rates.csv"
+
+
+def main():
+    static = pinal_tools.load_static_levels(DATA_FILE)
+    rates = pinal_tools.well_rates(static, 1985, 2005, 5, 10)
+    OUT_FILE.parent.mkdir(exist_ok=True)
+    rates.to_csv(OUT_FILE, index_label="site")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+- `python recovery_table.py`: `__name__` is `"__main__"`, so `main()` runs.
+- `import recovery_table`: `main()` does not run. You get the constants and
+  functions without running the analysis.
+
+## Paths in scripts
+
+A relative path is relative to the **current folder**: wherever you were when
+you typed the command.
+
+```bash
+cd labs/week15 && python recovery_table.py          # current folder: labs/week15
+python labs/week15/recovery_table.py                # current folder: the repo
+```
+
+`Path(__file__).parent` is the script's own folder, the same in both cases.
+Build paths from it.
+
+Never use a path that exists only on your computer:
+`C:/Users/yourname/Desktop/...` or `/Users/yourname/Downloads/...`.
+
+## Your turn: build a path from the script's folder
+
+`script` stands in for `Path(__file__)` inside `recovery_table.py`.
+
+```{pyodide}
+#| exercise: ex_paths
+from pathlib import Path
+script = Path("/workspaces/hwrs564a_course_materials/labs/week15/recovery_table.py")
+
+here = script.______
+data_file = here / ".." / ".." / "data" / "cache" / "waterdata_pinal_field_72019.csv"
+print(here)
+print(data_file.resolve())
+```
+
+::: {.hint exercise="ex_paths"}
+You want the folder that contains the script. A `Path` has an attribute for
+that.
+:::
+
+::: {.solution exercise="ex_paths"}
+```python
+from pathlib import Path
+script = Path("/workspaces/hwrs564a_course_materials/labs/week15/recovery_table.py")
+
+here = script.parent
+data_file = here / ".." / ".." / "data" / "cache" / "waterdata_pinal_field_72019.csv"
+print(here)
+print(data_file.resolve())
+```
+`.resolve()` removes the `..` steps, giving
+`/workspaces/hwrs564a_course_materials/data/cache/waterdata_pinal_field_72019.csv`.
+:::
+
+::: {.notes}
+`__file__` doesn't exist in notebooks, which is why the labs use ROOT = Path("../..") and have to run from their own folder. Then Lab Part 4 (YOUR TURN 5).
+:::
+
+# Environments {background-color="#0C234B"}
+
+## "It works on my computer" {.smaller}
+
+To get your result, someone else needs the same:
+
+| | Example from this course |
+|---|---|
+| **code** | the notebook, module, and script |
+| **data** | `data/cache/waterdata_pinal_field_72019.csv` |
+| **environment** | Python 3.11, pandas 2.3, flopy 3.10, MODFLOW-2005 |
+| **steps** | which cells or scripts to run, in what order |
+| **paths** | where the code expects to find the data |
+
+Versions matter even when the code is unchanged: `dataretrieval` 1.2 removed
+`nwis.get_gwlevels`, so code written for an earlier version stops with an
+`AttributeError`.
+
+## How the course environment works {.smaller}
+
+| File or command | What it does |
+|---|---|
+| `pyproject.toml` | lists the packages needed, with the **oldest version** that works (`"pandas>=2.3.1"`) |
+| `uv.lock` | records the **exact version** of every package installed (`pandas 2.3.3`) |
+| `uv sync` | installs exactly what `uv.lock` says into `.venv/` |
+
+Each Codespace runs `uv sync` when it is created, so everyone's CHECK cells
+give the same numbers.
+
+For your own project:
+
+```bash
+uv init my_analysis        # creates pyproject.toml
+uv add pandas flopy        # adds them, installs them, writes uv.lock
+uv run python analysis.py  # runs inside the project's environment
+```
+
+Share `pyproject.toml` and `uv.lock`, not `.venv/`. Conda (`environment.yml`)
+and pip (`requirements.txt`) work the same way.
+
+## Before you share an analysis
+
+- [ ] Restart and run all, or run the scripts in a fresh terminal.
+- [ ] No paths that only exist on your computer.
+- [ ] `pyproject.toml` and `uv.lock` (or the conda or pip equivalent) included.
+- [ ] The data, or a script that downloads it plus a saved copy.
+- [ ] Random seeds fixed (Week 13: `np.random.default_rng(56413)`).
+- [ ] A README: what it does, setup, how to run, where the data came from,
+  what it outputs.
+- [ ] Committed to git, so you can return to this version.
+
+::: {.notes}
+Then Lab Part 5. Question 4 asks them to apply this checklist to one of their Project 3 figures.
+:::
+
+## Wrap-up
+
+- Descriptive names and constants at the top.
+- Functions: arguments in, a value out, a docstring.
+- Reusable functions in a module; steps you rerun in a script.
+- Build paths in a script from `Path(__file__).parent`.
+- Share `pyproject.toml` and `uv.lock` with your code.
+
+**Due Wednesday 12/2:** HW 7.
+
+**Thursday, the last class:** debugging, finding out why code fails or gives
+the wrong answer.

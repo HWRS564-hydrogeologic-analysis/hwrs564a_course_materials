@@ -1,0 +1,357 @@
+---
+title: "Environments, scripts, and wrapping up"
+subtitle: "HWRS 564a · Week 16 · Tuesday, December 8"
+author: "Dr. Andrew Bennett"
+---
+
+## Today {.smaller}
+
+::: {.kicker}
+Week 16 · last class · Module 4: Reproducible Workflows
+:::
+
+1. What someone needs to rerun your analysis
+2. Environments: which versions of what
+3. Scripts
+4. Organizing a project
+5. The semester, and where to go next
+
+Open [Lab — Environments and scripts](../labs/week16/week16_lab_scripts.ipynb).
+It packages the Week 15 recovery-rate analysis so someone else can rerun it.
+
+::: {.notes}
+No quiz. Lab Part 1 after the environment slides, Parts 2–4 after the script slides, Parts 5–6 after the project slides. Leave the last 10 minutes for the semester wrap-up.
+:::
+
+# Reproducible analysis {background-color="#0C234B"}
+
+## "It works on my computer" {.smaller}
+
+To get your result, someone else needs the same:
+
+| | Example from this course |
+|---|---|
+| **code** | the notebook or script |
+| **data** | `data/cache/waterdata_pinal_field_72019.csv` |
+| **environment** | Python 3.11, pandas 2.3, flopy 3.10, MODFLOW-2005 |
+| **steps** | which cells or scripts to run, in what order |
+| **paths** | where the code expects to find the data |
+
+Leave out any one and they may get a different answer, or an error.
+
+Versions matter even when the code is unchanged: `dataretrieval` 1.2 removed
+`nwis.get_gwlevels`, so code written for an earlier version stops with an
+`AttributeError`.
+
+# Environments {background-color="#AB0520"}
+
+## How the course environment works {.smaller}
+
+| File or step | What it does |
+|---|---|
+| `pyproject.toml` | lists the packages the project needs, with the **oldest version** that works |
+| `uv lock` | works out a set of versions that fit together |
+| `uv.lock` | records the **exact version** of every package, including dependencies |
+| `uv sync` | installs exactly what `uv.lock` says into `.venv/` |
+
+Each Codespace runs `uv sync --frozen` when it is created (`postbuild.sh`).
+That is why everyone's CHECK cells give the same numbers.
+
+## The two files
+
+`pyproject.toml`, what we asked for:
+
+```toml
+dependencies = [
+    "numpy>=2.3.2",
+    "pandas>=2.3.1",
+    "flopy>=3.9.3",
+    ...
+]
+```
+
+`uv.lock`, what was installed:
+
+```toml
+[[package]]
+name = "pandas"
+version = "2.3.3"
+```
+
+Share both. Don't share `.venv/`: it is large, and it only works on the
+operating system it was built on.
+
+## Your turn: which versions?
+
+This cell runs in your browser, not in your Codespace.
+
+```{pyodide}
+#| exercise: ex_versions
+import sys
+import numpy as np
+import pandas as pd
+
+versions = {
+    "python": sys.version.split()[0],
+    "numpy": np.__version__,
+    "pandas": ______,
+}
+print(versions)
+```
+
+::: {.hint exercise="ex_versions"}
+Every package has a `__version__` attribute.
+:::
+
+::: {.solution exercise="ex_versions"}
+```python
+import sys
+import numpy as np
+import pandas as pd
+
+versions = {
+    "python": sys.version.split()[0],
+    "numpy": np.__version__,
+    "pandas": pd.__version__,
+}
+print(versions)
+```
+Compare with Lab Part 1. The browser has its own Python and packages, and the
+versions differ from your Codespace.
+:::
+
+::: {.notes}
+The pyodide versions will differ from the Codespace ones (different Python minor version too). Use that as the point: same code, two environments. Then Lab Part 1.
+:::
+
+## Starting your own project {.smaller}
+
+```bash
+uv init my_analysis        # creates pyproject.toml
+cd my_analysis
+uv add pandas flopy        # adds them, installs them, writes uv.lock
+uv run python analysis.py  # runs inside the project's environment
+```
+
+Someone else clones the project and runs `uv sync`.
+
+| Tool | List of packages | Exact versions |
+|---|---|---|
+| uv | `pyproject.toml` | `uv.lock` |
+| conda | `environment.yml` | `conda-lock.yml` or `conda env export` |
+| pip | `requirements.txt` | `requirements.txt` with `==` versions |
+
+# Scripts {background-color="#0C234B"}
+
+## Notebooks and scripts
+
+| Notebook | Script |
+|---|---|
+| exploring data, trying things | steps you rerun: download, clean, run a model, make figures |
+| explaining a result with figures and text | running on a server or cluster, or on a schedule |
+| keeps hidden state between cells | starts fresh every run |
+| hard to compare versions in git | plain text, easy to compare |
+
+Many projects use both: scripts produce the data and figures, and a notebook
+explains them.
+
+## Your turn: notebook or script?
+
+```{pyodide}
+#| exercise: ex_choice
+tasks = {
+    "a": "Trying three ways to plot the Pinal hydrographs to see which reads best",
+    "b": "Rerunning the Pinal model for 12 pumping scenarios and saving each budget",
+}
+script_task = ______
+print("Script:", tasks[script_task])
+```
+
+::: {.hint exercise="ex_choice"}
+Which task is a fixed sequence of steps you will run more than once, with
+outputs saved to files?
+:::
+
+::: {.solution exercise="ex_choice"}
+```python
+tasks = {
+    "a": "Trying three ways to plot the Pinal hydrographs to see which reads best",
+    "b": "Rerunning the Pinal model for 12 pumping scenarios and saving each budget",
+}
+script_task = "b"
+print("Script:", tasks[script_task])
+```
+The scenario runs are the same steps each time and take long enough that you
+want them to run start to finish without you. Choosing a figure style is
+exploration, which suits a notebook.
+:::
+
+## Anatomy of a script {.smaller}
+
+```python
+"""Recovery rates, 1985-2005, for every Pinal AMA well with enough static measurements.
+
+Run from a terminal:
+    python recovery_table.py
+"""
+from pathlib import Path
+
+import pinal_tools
+
+HERE = Path(__file__).parent        # the folder this script is in
+DATA_FILE = HERE / ".." / ".." / "data" / "cache" / "waterdata_pinal_field_72019.csv"
+OUT_FILE = HERE / "results" / "recovery_rates.csv"
+RECOVERY_START = 1985
+RECOVERY_END = 2005
+
+
+def main():
+    static = pinal_tools.load_static_levels(DATA_FILE)
+    rates = pinal_tools.well_rates(static, RECOVERY_START, RECOVERY_END, 5, 10)
+    OUT_FILE.parent.mkdir(exist_ok=True)
+    rates.to_csv(OUT_FILE, index_label="site")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+## `if __name__ == "__main__":`
+
+- `python recovery_table.py`: Python sets `__name__` to `"__main__"`, so
+  `main()` runs.
+- `import recovery_table`: `__name__` is `"recovery_table"`, so `main()` does
+  not run. You get the constants and functions without running the analysis.
+
+Run it from the terminal:
+
+```bash
+cd labs/week16
+python recovery_table.py
+```
+
+## Paths in scripts
+
+A relative path is relative to the **current folder**: wherever you were when
+you typed the command.
+
+```bash
+cd labs/week16 && python recovery_table.py          # current folder: labs/week16
+python labs/week16/recovery_table.py                # current folder: the repo
+```
+
+`Path(__file__).parent` is the script's own folder, the same in both cases.
+Build paths from it.
+
+Never use a path that exists only on your computer:
+`C:/Users/yourname/Desktop/...` or `/Users/yourname/Downloads/...`.
+
+## Your turn: build a path from the script's folder
+
+`script` stands in for `Path(__file__)` inside `recovery_table.py`.
+
+```{pyodide}
+#| exercise: ex_paths
+from pathlib import Path
+script = Path("/workspaces/hwrs564a_course_materials/labs/week16/recovery_table.py")
+
+here = script.______
+data_file = here / ".." / ".." / "data" / "cache" / "waterdata_pinal_field_72019.csv"
+print(here)
+print(data_file.resolve())
+```
+
+::: {.hint exercise="ex_paths"}
+You want the folder that contains the script. A `Path` has an attribute for
+that.
+:::
+
+::: {.solution exercise="ex_paths"}
+```python
+from pathlib import Path
+script = Path("/workspaces/hwrs564a_course_materials/labs/week16/recovery_table.py")
+
+here = script.parent
+data_file = here / ".." / ".." / "data" / "cache" / "waterdata_pinal_field_72019.csv"
+print(here)
+print(data_file.resolve())
+```
+`.resolve()` removes the `..` steps, giving
+`/workspaces/hwrs564a_course_materials/data/cache/waterdata_pinal_field_72019.csv`.
+:::
+
+::: {.notes}
+`__file__` doesn't exist in notebooks, which is why the labs use ROOT = Path("../..") and have to run from their own folder. Then Lab Parts 2–4.
+:::
+
+# Organizing a project {background-color="#AB0520"}
+
+## A layout that works {.smaller}
+
+```text
+my_analysis/
+├── README.md          what it is and how to run it
+├── pyproject.toml     packages needed
+├── uv.lock            exact versions
+├── data/
+│   ├── raw/           as downloaded; never edited by hand
+│   └── processed/     made by scripts from raw/
+├── my_tools.py        functions (a module)
+├── scripts/           steps you rerun
+├── notebooks/         exploration and explanation
+└── results/           tables and figures the scripts make
+```
+
+The course repository follows the same pattern: `data/`,
+`scripts/fetch_data.py`, `labs/`.
+
+**Raw data is read-only.** Every change happens in code, so it can be rerun
+and checked.
+
+## Before you share an analysis
+
+- [ ] Restart and run all, or run the scripts in a fresh terminal.
+- [ ] No paths that only exist on your computer.
+- [ ] `pyproject.toml` and `uv.lock` (or the conda or pip equivalent) included.
+- [ ] The data, or a script that downloads it plus a saved copy.
+- [ ] Random seeds fixed (Week 13: `np.random.default_rng(56413)`).
+- [ ] A README: what it does, setup, how to run, where the data came from,
+  what it outputs.
+- [ ] Committed to git, so you can return to this version.
+
+::: {.notes}
+Then Lab Parts 5–6. Questions 2 and 3 ask them to apply the checklist to their own Project 3 figures.
+:::
+
+# The semester {background-color="#0C234B"}
+
+## What we covered {.smaller}
+
+| Module | Weeks | You can now |
+|---|---|---|
+| Python foundations | 2–5 | write Python with control flow, functions, numpy, and pandas |
+| MODFLOW & FloPy | 6–10 | build, run, check, and modify steady and transient MODFLOW models, and load an inherited model |
+| Data analysis & visualization | 11–13 | retrieve and clean real data, quantify uncertainty, and evaluate a model against observations |
+| Reproducible workflows | 15–16 | debug, organize code into functions and modules, and package an analysis so others can rerun it |
+
+## Where to go next
+
+- **MODFLOW 6.** This course used MODFLOW-2005. New USGS models use MODFLOW 6,
+  and FloPy supports it (`flopy.mf6`).
+- **FloPy examples:** [flopy.readthedocs.io](https://flopy.readthedocs.io)
+- **Software Carpentry:** free lessons on Python, the shell, and git,
+  [software-carpentry.org/lessons](https://software-carpentry.org/lessons/)
+- **Python for Data Analysis,** Wes McKinney, free online:
+  [wesmckinney.com/book](https://wesmckinney.com/book/)
+- **Data Analysis in Water Sciences:**
+  [mountain-hydrology-research-group.github.io/data-analysis](https://mountain-hydrology-research-group.github.io/data-analysis/intro.html)
+
+Clone or download the course repository if you want your own copy of the
+materials after the semester.
+
+## Thank you
+
+Please fill out the course survey. It is the main way this course changes from
+one year to the next.
+
+Questions about Project 3 code: office hours or email.

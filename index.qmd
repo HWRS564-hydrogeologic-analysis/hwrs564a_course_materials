@@ -38,11 +38,11 @@ automatically. Do this before the first class of Week 2.
 | **Module 3 · Data Analysis & Visualization** | | |
 | 11 | 11/2 | Data sources across processes · [The computational landscape](slides/week11_thu_computational_landscape.html) |
 | 12 | 11/9 | [Working with real-world data](slides/week12_tue_real_world_data.qmd) · [Pinal water levels lab](labs/week12/week12_lab_pinal_water_levels.ipynb) · [Bonus: Tucson streamflow lab](labs/week12/week12_bonus_tucson_streamflow.ipynb) |
-| 13 | 11/16 | Coming soon |
+| 13 | 11/16 | [Statistical evidence](slides/week13_tue_statistical_evidence.qmd) · [Regression and model evaluation](slides/week13_thu_regression_evaluation.qmd) · [Lab 1](labs/week13/week13_01_statistical_evidence.ipynb) · [Lab 2](labs/week13/week13_02_regression_evaluation.ipynb) |
 | 14 | 11/23 | Thanksgiving recess — no class all week |
 | **Module 4 · Reproducible Workflows** | | |
-| 15 | 11/30 | Debugging and coding practices |
-| 16 | 12/7 | Course closeout |
+| 15 | 11/30 | [Modules and scripts](slides/week15_tue_modules_scripts.qmd) · [Debugging](slides/week15_thu_debugging.qmd) · [Lab 1](labs/week15/week15_01_modules_scripts.ipynb) · [Lab 2](labs/week15/week15_02_debugging.ipynb) |
+| 16 | 12/7 | No class |
 
 ## How class works
 

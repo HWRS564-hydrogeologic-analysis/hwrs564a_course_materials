@@ -1,9 +1,9 @@
-# Week 15 quiz — covers Week 13 (matplotlib: panels, colour, annotation, saving).
+# Week 15 quiz — covers Week 13 (statistical evidence, regression, model evaluation).
 
 quiz:
   week: 15
   title: "Week 15 Quiz"
-  covers: "Week 13 — subplots, colormaps, annotation, maps, saving"
+  covers: "Week 13 — bootstrap intervals, null models, p-values, head-error metrics"
   given: "Tuesday, December 1, start of class"
   time_limit_minutes: 5
   default_points: 1
@@ -11,113 +11,124 @@ quiz:
 questions:
 
   - type: mc
-    title: "Centring a diverging colormap"
+    title: "Spread versus uncertainty in the mean"
     text: >
-      You map change in water level, which runs from −6 to +111 ft, using
-      `cmap="RdBu_r"` and no `vmin`/`vmax`. What goes wrong?
-    difficulty: 3
-    feedback: >
-      Matplotlib centres the colormap on the midpoint of the **data**, about
-      +52 ft. So the neutral colour marks a fifty-foot decline, and those wells
-      read as unchanged. Pass `vmin=-limit, vmax=+limit` with
-      `limit = abs(change).max()`.
-    options:
-      - text: "The neutral colour lands at +52 ft, so declining wells look unchanged"
-        correct: true
-        feedback: "Correct — and it looks completely normal, which is what makes it dangerous."
-      - text: "The colormap is reversed"
-        feedback: >
-          `_r` does reverse it, but that is deliberate here — it puts red on
-          decline.
-      - text: "Nothing; matplotlib centres diverging maps on zero automatically"
-        feedback: "It does not. It centres on the data range."
-      - text: "The negative values are clipped out"
-        feedback: "They are drawn, just in the wrong part of the colour range."
-
-  - type: mc
-    title: "Why not jet"
-    text: >
-      What is the main problem with the `jet` colormap?
+      The 191 Pinal recovery-slope differences have a mean of +1.44 ft/yr and a
+      standard deviation of 3.15 ft/yr. The bootstrap 95% interval for the mean
+      is about +1.00 to +1.90 ft/yr. Why is the interval so much narrower than
+      the standard deviation?
     difficulty: 2
     feedback: >
-      It is not perceptually uniform: bright bands at cyan and yellow and dark
-      regions at both ends mean equal steps in the data are not equal steps in
-      apparent brightness. It invents boundaries that aren't in the data and
-      hides ones that are.
+      The standard deviation describes how much individual sites differ from
+      each other. The interval describes how much the **mean** would vary if
+      we sampled comparable sites again, which is much less than the
+      site-to-site spread.
     options:
-      - text: "Equal steps in the data are not equal steps in apparent brightness"
+      - text: "The SD describes spread among sites; the interval describes uncertainty in the mean"
         correct: true
-        feedback: "Correct — it manufactures structure that isn't there."
-      - text: "It has too few colours"
-        feedback: "It has plenty; the problem is how they're ordered in lightness."
-      - text: "It is not available in current matplotlib"
-        feedback: "It is still there. It just stopped being the default in 2015."
-      - text: "It only works for categorical data"
-        feedback: "It is a continuous map, and a poor one."
-
-  - type: ms
-    title: "Making a figure colourblind-safe"
-    text: >
-      Select **every** change that makes a two-line figure readable to someone
-      with deuteranopia.
-    difficulty: 2
-    scoring: RightAnswers
-    feedback: >
-      Encode every distinction at least twice. Different dash patterns and
-      different markers both work without relying on hue, and colours that
-      differ in *lightness* survive greyscale. Making the lines thicker doesn't
-      distinguish them from each other.
-    options:
-      - text: "Give the two lines different dash patterns"
-        correct: true
-        feedback: "Correct — readable in greyscale and with any colour vision."
-      - text: "Give the two lines different markers"
-        correct: true
-        feedback: "Correct — another redundant channel."
-      - text: "Choose colours that differ in lightness, not just hue"
-        correct: true
+        feedback: "Correct."
+      - text: "The bootstrap removed the outlying sites"
+        feedback: "The bootstrap resamples all sites; it doesn't remove any."
+      - text: "The interval contains 95% of the individual site differences"
         feedback: >
-          Correct. UA red and blue differ in lightness; red and green do not,
-          which is why that pair fails twice over.
-      - text: "Increase the line width of both lines"
-        feedback: "Makes both more visible, but no easier to tell apart."
+          It doesn't. Many individual sites fall outside it. It is an interval
+          for the mean.
+      - text: "The bootstrap creates new field measurements, which reduces the spread"
+        feedback: >
+          Resampling reuses the 191 values we have. It adds no new field
+          information.
 
   - type: mc
-    title: "Saving for print"
+    title: "One bootstrap replicate"
     text: >
-      You make a figure at `figsize=(12, 8)`, save it at `dpi=300`, then scale
-      it to 3.5 inches wide in your manuscript. What happens?
-    difficulty: 3
+      You have one paired difference per site, `d`, for 191 sites. Which line
+      makes one bootstrap replicate of the mean?
+    difficulty: 2
     feedback: >
-      Every font scales down with the figure, so a 10-point label becomes about
-      3 points and is unreadable. Set `figsize` to the **final printed width** —
-      a single journal column is roughly 3.5 inches — so the sizes you specify
-      are the sizes on the page.
+      Draw the same number of sites as the original sample, **with
+      replacement**, and average them. Some sites appear more than once and
+      others not at all.
     options:
-      - text: "The text becomes unreadably small"
+      - text: "`rng.choice(d, size=len(d), replace=True).mean()`"
         correct: true
-        feedback: "Correct — this is the most common reason a figure looks amateurish."
-      - text: "The image becomes pixelated"
-        feedback: "Scaling *down* a 300 dpi raster increases effective resolution."
-      - text: "Nothing — matplotlib rescales fonts on save"
-        feedback: "It does not. Font size is fixed relative to the figure."
-      - text: "The aspect ratio is distorted"
-        feedback: "Uniform scaling preserves aspect ratio."
+        feedback: "Correct."
+      - text: "`rng.choice(d, size=len(d), replace=False).mean()`"
+        feedback: >
+          Without replacement, a draw of all 191 is the original sample in a
+          different order, so every replicate has the same mean.
+      - text: "`rng.choice(d, size=10, replace=True).mean()`"
+        feedback: >
+          The replicate should be the same size as the original sample. A
+          smaller sample makes the interval too wide.
+      - text: "`(d * rng.choice([-1, 1], size=len(d))).mean()`"
+        feedback: >
+          That is the sign-flip simulation under the null model, not a
+          bootstrap.
 
-  - type: sa
-    title: "Map aspect ratio"
-    text: |
-      At latitude 32°N, one degree of longitude is what fraction of the length
-      of one degree of latitude? Give two decimal places, e.g. `0.71`.
-    difficulty: 3
-    input_rows: 1
-    input_width: 12
-    answers:
-      - "0.85"
-      - ".85"
-    case_sensitivity: insensitive
+  - type: tf
+    title: "What a p-value is"
+    text: >
+      The sign-flip simulation gave p = 0.0002. This means there is a 0.02%
+      chance that the null model is true.
+    difficulty: 2
+    answer: false
     feedback: >
-      $\cos(32°) = 0.85$. Plotting latitude and longitude 1:1 stretches the
-      basin east–west by about 18%, which is enough to change what a reader
-      thinks its shape is. Fix it with
-      `ax.set_aspect(1 / np.cos(np.deg2rad(lat.mean())))`.
+      A p-value is the probability, **if the null model were true**, of a
+      statistic at least as extreme as the one observed. It is not the
+      probability that the null is true, and it is not an effect size.
+    true_feedback: >
+      Not quite. The p-value assumes the null model is true and asks how often
+      a result this extreme would occur.
+    false_feedback: >
+      Correct. It is calculated assuming the null model, so it can't give the
+      probability of that model.
+
+  - type: mc
+    title: "Bias, MAE, and RMSE"
+    text: >
+      Simulated-minus-observed head errors at three wells are −6, 0, and +6 ft.
+      Which statement is correct?
+    difficulty: 2
+    feedback: >
+      Bias = 0 ft, because the errors cancel. MAE = (6 + 0 + 6) / 3 = 4 ft.
+      RMSE = √((36 + 0 + 36) / 3) ≈ 4.9 ft. A bias of zero can hide large
+      errors of both signs.
+    options:
+      - text: "The bias is 0 ft, but the MAE is 4 ft and the RMSE is about 4.9 ft"
+        correct: true
+        feedback: "Correct."
+      - text: "The bias is 0 ft, so the model fits these wells well"
+        feedback: >
+          The errors cancel in the bias. The MAE and RMSE show that two of the
+          three wells are off by 6 ft.
+      - text: "The MAE and RMSE are both 6 ft"
+        feedback: "Include the well with zero error in both averages."
+      - text: "The RMSE is always smaller than the MAE"
+        feedback: >
+          It is the other way round: RMSE is at least as large as MAE, because
+          squaring weights large errors more.
+
+  - type: mc
+    title: "Correlation and agreement"
+    text: >
+      Simulated heads at a well are exactly 50 ft higher than observed heads
+      at every time. What is the correlation between simulated and observed
+      heads, and what does it tell you?
+    difficulty: 3
+    feedback: >
+      The correlation is 1, because the two series rise and fall together
+      perfectly. But every simulated head is 50 ft too high. Correlation
+      measures association, not agreement; plot against the 1:1 line or
+      compute bias and RMSE to see the offset.
+    options:
+      - text: "1.0; it shows the two move together, not that they agree"
+        correct: true
+        feedback: "Correct."
+      - text: "1.0; the model matches the observations"
+        feedback: "Every simulated head is 50 ft too high."
+      - text: "0; the offset removes any correlation"
+        feedback: >
+          A constant offset doesn't change the correlation. The series still
+          rise and fall together.
+      - text: "It can't be calculated when there is an offset"
+        feedback: "It can, and it is exactly 1 here."
